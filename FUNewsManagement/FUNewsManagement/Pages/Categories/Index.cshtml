@@ -1,0 +1,224 @@
+﻿@page
+@model PresentationLayer.Pages.Categories.IndexModel
+@{
+    ViewData["Title"] = "Danh mục";
+}
+
+<div class="container mt-4">
+    <h2>Danh mục</h2>
+
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-auto">
+            <input type="text" name="q" class="form-control" value="@Model.Q" placeholder="Tìm tên hoặc mô tả" />
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-primary">Tìm</button>
+        </div>
+    </form>
+
+    <p>
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createModal">Tạo mới</button>
+    </p>
+
+    <table class="table table-bordered table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>ID</th>
+                <th>Tên</th>
+                <th>Mô tả</th>
+                <th>Trạng thái</th>
+                <th>Số bài viết</th>
+                <th>Hành động</th>
+            </tr>
+        </thead>
+        <tbody id="categoryTableBody">
+            @foreach (var c in Model.Categories)
+            {
+                var count = 0;
+                if (Model.ArticlesByCategory.ContainsKey(c.CategoryId))
+                    count = Model.ArticlesByCategory[c.CategoryId].Count;
+                else if (c.NewsArticles != null)
+                    count = c.NewsArticles.Count;
+
+                <tr data-id="@c.CategoryId">
+                    <td>@c.CategoryId</td>
+                    <td class="name">@c.CategoryName</td>
+                    <td class="description">@c.CategoryDesciption</td>
+                    <td class="active">@(c.IsActive == true ? "Hoạt động" : "Không hoạt động")</td>
+                    <td>@count</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning"
+                                data-bs-toggle="modal"
+                                data-bs-target="#editModal"
+                                data-id="@c.CategoryId"
+                                data-name="@c.CategoryName"
+                                data-desc="@c.CategoryDesciption"
+                                data-active="@c.IsActive">
+                            Sửa
+                        </button>
+
+                        @if (count == 0)
+                        {
+                            <form method="post" asp-page-handler="Delete" class="d-inline">
+                                <input type="hidden" name="id" value="@c.CategoryId" />
+                                <button type="submit" class="btn btn-sm btn-danger"
+                                        onclick="return confirm('Bạn có chắc muốn xóa?')">
+                                    Xóa
+                                </button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal tạo & sửa giữ nguyên -->
+<!-- ... -->
+<!-- CREATE MODAL -->
+<div class="modal fade" id="createModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Create">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">Thêm danh mục</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tên</label>
+                        <input asp-for="Category.CategoryName" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mô tả</label>
+                        <textarea asp-for="Category.CategoryDesciption" class="form-control"></textarea>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox"
+                               id="create-active"
+                               name="Category.IsActive"
+                               value="true"
+                        @(Model.Category?.IsActive == true ? "checked" : "") />
+                        <label class="form-check-label" for="create-active">Hoạt động</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">Lưu</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Edit">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title">Sửa danh mục</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" asp-for="Category.CategoryId" id="edit-id" />
+                    <div class="mb-3">
+                        <label class="form-label">Tên</label>
+                        <input asp-for="Category.CategoryName" id="edit-name" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mô tả</label>
+                        <textarea asp-for="Category.CategoryDesciption" id="edit-desc" class="form-control"></textarea>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox"
+                               id="edit-active"
+                               name="Category.IsActive"
+                               value="true"
+                        @(Model.Category?.IsActive == true ? "checked" : "") />
+                        <label class="form-check-label" for="edit-active">Hoạt động</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-warning text-dark">Lưu</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script>
+        const tableBody = document.getElementById("categoryTableBody");
+
+        // ===== SIGNALR KẾT NỐI =====
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/notificationHub")
+            .withAutomaticReconnect()
+            .build();
+
+        connection.start().then(() => {
+            console.log("✅ Connected to SignalR hub!");
+        }).catch(err => console.error("❌ SignalR error:", err.toString()));
+
+        // ===== NHẬN SỰ KIỆN THÊM / CẬP NHẬT DANH MỤC =====
+        connection.on("ReceiveCategory", function (data) {
+            const html = data.html;
+            const id = data.categoryId;
+
+            let existingRow = tableBody.querySelector(`tr[data-id='${id}']`);
+            if (existingRow) {
+                existingRow.outerHTML = html;
+            } else {
+                tableBody.insertAdjacentHTML("afterbegin", html);
+            }
+
+            // hiệu ứng highlight nhẹ
+            const newRow = tableBody.querySelector(`tr[data-id='${id}']`);
+            newRow.style.transition = "background-color 1s";
+            newRow.style.backgroundColor = "#fff3cd";
+            setTimeout(() => newRow.style.backgroundColor = "", 1200);
+        });
+
+        // ===== NHẬN SỰ KIỆN XÓA DANH MỤC =====
+        connection.on("ReceiveCategoryDeleted", function (id) {
+            const row = tableBody.querySelector(`tr[data-id='${id}']`);
+            if (row) {
+                row.style.transition = "opacity 0.5s";
+                row.style.opacity = "0";
+                setTimeout(() => row.remove(), 500);
+            }
+        });
+
+        // ===== XỬ LÝ MỞ MODAL SỬA =====
+        document.getElementById('editModal').addEventListener('show.bs.modal', event => {
+            const button = event.relatedTarget;
+            document.getElementById('edit-id').value = button.dataset.id;
+            document.getElementById('edit-name').value = button.dataset.name;
+            document.getElementById('edit-desc').value = button.dataset.desc;
+            document.getElementById('edit-active').checked =
+                button.dataset.active === "True" || button.dataset.active === "true";
+        });
+
+        // ===== HIỆN THÔNG BÁO TOASTR =====
+        $(document).ready(function () {
+            toastr.options = {
+                closeButton: true,
+                progressBar: true,
+                positionClass: "toast-top-right",
+                timeOut: "3000"
+            };
+        });
+
+        @if (TempData["ToastMessage"] != null)
+        {
+            <text>
+                    toastr["@TempData["ToastType"]"]("@TempData["ToastMessage"]");
+            </text>
+        }
+    </script>
+}

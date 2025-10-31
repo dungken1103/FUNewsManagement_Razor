@@ -1,0 +1,15 @@
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\bin\Debug\net8.0\DataAccessLayer.deps.json
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\bin\Debug\net8.0\DataAccessLayer.runtimeconfig.json
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\bin\Debug\net8.0\DataAccessLayer.dll
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\bin\Debug\net8.0\DataAccessLayer.pdb
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\obj\Debug\net8.0\DataAccessLayer.csproj.AssemblyReference.cache
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\obj\Debug\net8.0\DataAccessLayer.GeneratedMSBuildEditorConfig.editorconfig
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\obj\Debug\net8.0\DataAccessLayer.AssemblyInfoInputs.cache
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\obj\Debug\net8.0\DataAccessLayer.AssemblyInfo.cs
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\obj\Debug\net8.0\DataAccessLayer.csproj.CoreCompileInputs.cache
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\obj\Debug\net8.0\DataAccessLayer.sourcelink.json
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\obj\Debug\net8.0\DataAccessLayer.dll
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\obj\Debug\net8.0\refint\DataAccessLayer.dll
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\obj\Debug\net8.0\DataAccessLayer.pdb
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\obj\Debug\net8.0\DataAccessLayer.genruntimeconfig.cache
+D:\FPT\PRN222\FUNewsManagement\DataAccessLayer\obj\Debug\net8.0\ref\DataAccessLayer.dll

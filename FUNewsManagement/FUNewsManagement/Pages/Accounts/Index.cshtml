@@ -1,0 +1,298 @@
+﻿@page
+@model PresentationLayer.Pages.Accounts.IndexModel
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+}
+
+<div class="container mt-4">
+    <h2 class="mb-3 text-primary">Quản lý tài khoản</h2>
+
+    <button class="btn btn-success mb-3" data-bs-toggle="modal" data-bs-target="#createModal">
+        + Thêm tài khoản
+    </button>
+
+    <table class="table table-bordered table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>ID</th>
+                <th>Tên</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th class="text-center">Hành động</th>
+            </tr>
+        </thead>
+        <tbody id="accountTableBody">
+            @foreach (var user in Model.Accounts)
+            {
+                <tr data-id="@user.AccountId">
+                    <td>@user.AccountId</td>
+                    <td class="name">@user.AccountName</td>
+                    <td class="email">@user.AccountEmail</td>
+                    <td class="role">@user.AccountRole</td>
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-warning"
+                                data-bs-toggle="modal"
+                                data-bs-target="#editModal"
+                                data-id="@user.AccountId"
+                                data-name="@user.AccountName"
+                                data-email="@user.AccountEmail"
+                                data-role="@user.AccountRole">
+                            Sửa
+                        </button>
+                        <button class="btn btn-sm btn-danger"
+                                data-bs-toggle="modal"
+                                data-bs-target="#deleteModal"
+                                data-id="@user.AccountId">
+                            Xóa
+                        </button>
+                        <button class="btn btn-sm btn-info"
+                                data-bs-toggle="modal"
+                                data-bs-target="#changePasswordModal"
+                                data-id="@user.AccountId"
+                                data-name="@user.AccountName">
+                            Đổi mật khẩu
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+
+<!-- Create Modal -->
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Create">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">Thêm tài khoản</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label">Tên</label>
+                        <input asp-for="Account.AccountName" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Email</label>
+                        <input asp-for="Account.AccountEmail" type="email" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Mật khẩu</label>
+                        <input asp-for="Account.AccountPassword" type="password" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Role</label>
+                        <select asp-for="Account.AccountRole" class="form-select">
+                            <option value="0">Admin</option>
+                            <option value="1">Staff</option>
+                            <option value="2">Lecturer</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">Lưu</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Edit">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title">Sửa tài khoản</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" asp-for="Account.AccountId" id="edit-id" />
+                    <div class="mb-2">
+                        <label class="form-label">Tên</label>
+                        <input asp-for="Account.AccountName" id="edit-name" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Email</label>
+                        <input asp-for="Account.AccountEmail" id="edit-email" class="form-control" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Role</label>
+                        <select asp-for="Account.AccountRole" id="edit-role" class="form-select">
+                            <option value="0">Admin</option>
+                            <option value="1">Staff</option>
+                            <option value="2">Lecturer</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-warning text-dark">Lưu thay đổi</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Delete">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">Xóa tài khoản</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="delete-id" />
+                    <p>Bạn có chắc chắn muốn xóa tài khoản này?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-danger">Xóa</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="ChangePassword">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title">Đổi mật khẩu</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="change-id" />
+                    <p><strong>Tài khoản:</strong> <span id="change-name" class="text-primary"></span></p>
+                    <div class="mb-3">
+                        <label class="form-label">Mật khẩu hiện tại</label>
+                        <input type="password" name="currentPassword" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mật khẩu mới</label>
+                        <input type="password" name="newPassword" class="form-control" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-info text-white">Lưu</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script>
+        const tableBody = document.getElementById("accountTableBody");
+
+        // ===== SIGNALR KẾT NỐI =====
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/notificationHub")
+            .withAutomaticReconnect()
+            .build();
+
+        connection.start().then(() => console.log("✅ Connected to SignalR hub!"))
+            .catch(err => console.error("❌ SignalR error:", err.toString()));
+
+        // ===== MODAL EVENTS =====
+        const editModal = document.getElementById("editModal");
+        editModal.addEventListener("show.bs.modal", e => {
+            const btn = e.relatedTarget;
+            document.getElementById("edit-id").value = btn.dataset.id;
+            document.getElementById("edit-name").value = btn.dataset.name;
+            document.getElementById("edit-email").value = btn.dataset.email;
+            document.getElementById("edit-role").value = btn.dataset.role;
+        });
+
+        const deleteModal = document.getElementById("deleteModal");
+        deleteModal.addEventListener("show.bs.modal", e => {
+            document.getElementById("delete-id").value = e.relatedTarget.dataset.id;
+        });
+
+        const changePasswordModal = document.getElementById("changePasswordModal");
+        changePasswordModal.addEventListener("show.bs.modal", e => {
+            document.getElementById("change-id").value = e.relatedTarget.dataset.id;
+            document.getElementById("change-name").textContent = e.relatedTarget.dataset.name;
+        });
+
+        // ===== TOAST =====
+        @if (TempData["ToastMessage"] != null)
+        {
+            <text>
+                $(document).ready(function(){
+                    toastr.options = { closeButton:true, progressBar:true, positionClass:"toast-top-right", timeOut:"3000" };
+                    var type = "@TempData["ToastType"]";
+                    var message = "@TempData["ToastMessage"]";
+                    switch(type){
+                        case "success": toastr.success(message); break;
+                        case "info": toastr.info(message); break;
+                        case "warning": toastr.warning(message); break;
+                        case "error": toastr.error(message); break;
+                        default: toastr.info(message);
+                    }
+                });
+            </text>
+        }
+
+        // ===== MỞ CREATE MODAL NẾU REDIRECT =====
+        if(new URLSearchParams(window.location.search).get("openCreate") === "true"){
+            new bootstrap.Modal(document.getElementById('createModal')).show();
+        }
+
+        // ===== SIGNALR LISTENERS =====
+        // Thêm / Cập nhật account
+        connection.on("ReceiveAccount", account => {
+            let row = tableBody.querySelector(`tr[data-id='${account.accountId}']`);
+            if(row){
+                row.querySelector(".name").textContent = account.accountName;
+                row.querySelector(".email").textContent = account.accountEmail;
+                row.querySelector(".role").textContent = account.accountRole;
+                row.classList.add("table-warning");
+                setTimeout(()=>row.classList.remove("table-warning"), 2000);
+            } else {
+                const newRow = document.createElement("tr");
+                newRow.dataset.id = account.accountId;
+                newRow.innerHTML = `
+                    <td>${account.accountId}</td>
+                    <td class="name">${account.accountName}</td>
+                    <td class="email">${account.accountEmail}</td>
+                    <td class="role">${account.accountRole}</td>
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-warning"
+                            data-bs-toggle="modal"
+                            data-bs-target="#editModal"
+                            data-id="${account.accountId}"
+                            data-name="${account.accountName}"
+                            data-email="${account.accountEmail}"
+                            data-role="${account.accountRole}">Sửa</button>
+                        <button class="btn btn-sm btn-danger"
+                            data-bs-toggle="modal"
+                            data-bs-target="#deleteModal"
+                            data-id="${account.accountId}">Xóa</button>
+                        <button class="btn btn-sm btn-info"
+                            data-bs-toggle="modal"
+                            data-bs-target="#changePasswordModal"
+                            data-id="${account.accountId}"
+                            data-name="${account.accountName}">Đổi mật khẩu</button>
+                    </td>`;
+                tableBody.prepend(newRow);
+            }
+        });
+
+        // Xóa account
+        connection.on("ReceiveAccountDeleted", accountId => {
+            let row = tableBody.querySelector(`tr[data-id='${accountId}']`);
+            if(row) row.remove();
+        });
+    </script>
+}
+

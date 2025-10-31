@@ -1,0 +1,144 @@
+﻿@page "{id:int}"
+@model PresentationLayer.Pages.News.DetailsModel
+@{
+    ViewData["Title"] = "News Details";
+}
+@using Microsoft.AspNetCore.Http
+@{
+    var userId = HttpContext.Session.GetInt32("UserId");
+}
+
+<h2>@Model.News.NewsTitle</h2>
+
+<p><strong>Category:</strong> @Model.News.Category?.CategoryName</p>
+<p><strong>Author:</strong> @Model.News.CreatedBy?.AccountName</p>
+<p><strong>Created:</strong> @(Model.News.CreatedDate?.ToString("dd-MM-yyyy"))</p>
+<p><strong>Status:</strong> @(Model.News.NewsStatus == true ? "Active" : "Inactive")</p>
+<p><strong>Tags:</strong> @string.Join(", ", Model.News.Tags.Select(t => t.TagName))</p>
+
+<hr />
+<p><strong>Tags:</strong> @Model.News.NewsContent</p>
+
+<a asp-page="Index" class="btn btn-secondary mt-3">Back</a>
+<hr />
+<div class="mt-4">
+    <h4>💬 Comments</h4>
+
+    <form method="post" asp-page-handler="AddComment" class="mb-3">
+        <div class="input-group">
+            <input type="text" name="NewComment" class="form-control" placeholder="Write a comment..." required />
+            <button type="submit" class="btn btn-primary">Post</button>
+        </div>
+    </form>
+
+    @if (Model.Comments != null && Model.Comments.Count>0 )
+    {
+        <ul class="list-group">
+			<li class="list-group-item active">Comments (@Model.Comments.Count)</li>
+            @foreach (var c in Model.Comments)
+            {
+                <li class="list-group-item">
+                    <strong>@c.Author.AccountName</strong>
+                    <span class="text-muted">(@c.CreatedDate?.ToString("dd/MM/yyyy HH:mm"))</span>
+                    <br />
+                    @c.Content
+                    @if (User?.IsInRole("Admin") == true){
+            <button class="btn btn-sm btn-danger float-end" asp-page-handler="DeleteComment" asp-route-id="@c.CommentId" onclick="return confirm('Delete this comment?');">Delete</button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="text-muted">No comments yet. Be the first to comment!</p>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script>
+        const currentNewsId = "@Model.News.NewsArticleId";
+
+        // --- SignalR connection ---
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/notificationHub")
+            .withAutomaticReconnect()
+            .build();
+
+        connection.start().then(() => {
+            connection.invoke("RegisterNewsPage");
+        });
+
+        // --- Khi nhận tin cập nhật ---
+        connection.on("ReceiveNews", function (data) {
+            const news = data;
+            if (news.newsArticleId === currentNewsId) {
+                // Nếu đang ở đúng bài bị cập nhật, reload trang hoặc cập nhật nội dung ngay
+                location.reload(); // 🔁 Cách đơn giản nhất
+
+                // (Nếu muốn mượt hơn, có thể update trực tiếp DOM mà không reload)
+                /*
+                document.querySelector("h2").textContent = news.newsTitle;
+                document.querySelector("#newsCategory").textContent = news.categoryName;
+                document.querySelector("#newsContent").innerHTML = news.newsContent;
+                document.querySelector("#newsStatus").textContent = news.newsStatus ? "Active" : "Inactive";
+                */
+            }
+        });
+        connection.off("ReceiveComment");
+        connection.on("ReceiveComment", function (data) {
+            if (data.newsId !== currentNewsId) return;
+
+            const ul = document.querySelector(".list-group");
+            if (!ul) return;
+
+            // Kiểm tra nếu comment đã có (tránh hiển thị lại)
+            if (document.querySelector(`[data-id='${data.id}']`)) return;
+
+            const header = ul.querySelector(".list-group-item.active");
+
+            // 🆕 Tạo phần tử comment mới
+            const li = document.createElement("li");
+            li.className = "list-group-item";
+            li.dataset.id = data.id; // 👈 Gắn ID để tránh trùng
+            li.style.animation = "fadeIn 0.4s ease-out";
+            li.innerHTML = `
+                <strong>${data.author}</strong>
+                <span class="text-muted">(${data.created})</span><br/>
+                ${data.content}
+            `;
+
+            // 🟡 Thêm lên ĐẦU danh sách (sau header)
+            if (header) {
+                ul.insertBefore(li, header.nextSibling);
+            } else {
+                ul.prepend(li);
+            }
+
+            // 💛 Hiệu ứng highlight
+            li.style.backgroundColor = "#fff3cd";
+            setTimeout(() => {
+                li.style.transition = "background-color 1s ease";
+                li.style.backgroundColor = "";
+            }, 300);
+
+            // 🔢 Cập nhật đếm số comment
+            if (header) {
+                const matches = header.textContent.match(/\d+/);
+                const count = matches ? parseInt(matches[0]) + 1 : 1;
+                header.textContent = `Comments (${count})`;
+            }
+        });
+
+
+
+        // --- Nếu bài bị xóa thì quay về trang Index ---
+        connection.on("ReceiveNewsDeleted", function (id) {
+            if (id === currentNewsId) {
+                alert("This news article has been deleted.");
+                window.location.href = "/";
+            }
+        });
+    </script>
+}

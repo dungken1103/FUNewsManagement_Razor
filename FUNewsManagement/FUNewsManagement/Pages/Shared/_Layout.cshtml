@@ -1,0 +1,332 @@
+﻿@using Microsoft.AspNetCore.Http
+@{
+    var userId = Context.Session.GetInt32("UserId");
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - FUNewsManagement</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/FUNewsManagement.styles.css" asp-append-version="true" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-area="" asp-page="/Index">FUNewsManagement</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
+                        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-page="/Index" >Home</a>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav">
+                        @if (User?.IsInRole("Staff") == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/News/Index">Tin tức</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Accounts/Manage">Quản lý tài khoản</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Categories/Index">Danh mục</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Tags/Index">Tag</a>
+                            </li>
+                        }
+                        @if (User?.IsInRole("Admin") == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Admin/Dashboard">Báo cáo</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Accounts/Index">Quản lý tài khoản</a>
+                            </li>
+                        }
+
+                        @if (User?.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Accounts/Logout">Đăng xuất</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Accounts/Login">Đăng nhập</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted">
+        <div class="container">
+            &copy; 2025 - FUNewsManagement - <a asp-area="" asp-page="/Privacy">Privacy</a>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        window.currentUserId = @userId ?? -1;
+    </script>
+    <!-- 🔔 SignalR Notification -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script>
+        // 🔗 Tạo kết nối đến NotificationHub
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/notificationHub")
+            .build();
+
+        // 🟢 Đăng ký các listener (nhận sự kiện)
+        connection.on("ReceiveNotification", function (message) {
+            toastr.options = {
+                closeButton: true,
+                progressBar: true,
+                positionClass: "toast-bottom-right",
+                timeOut: "5000"
+            };
+            toastr.info(message, "Thông báo");
+        });
+
+        // 🔄 Khi có account mới hoặc sửa
+        connection.on("ReceiveAccount", function (account) {
+            const accountTable = document.querySelector("table tbody");
+            if (!accountTable) return;
+
+            const existingRow = accountTable.querySelector(`tr[data-id='${account.accountId}']`);
+            if (existingRow) {
+                existingRow.querySelector(".name").textContent = account.accountName;
+                existingRow.querySelector(".email").textContent = account.accountEmail;
+                existingRow.querySelector(".role").textContent = account.accountRole;
+            } else {
+                const newRow = document.createElement("tr");
+                newRow.setAttribute("data-id", account.accountId);
+                newRow.innerHTML = `
+                    <td>${account.accountId}</td>
+                    <td class="name">${account.accountName}</td>
+                    <td class="email">${account.accountEmail}</td>
+                    <td class="role">${account.accountRole}</td>
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-warning" data-bs-toggle="modal"
+                                data-bs-target="#editModal"
+                                data-id="${account.accountId}"
+                                data-name="${account.accountName}"
+                                data-email="${account.accountEmail}"
+                                data-role="${account.accountRole}">Sửa</button>
+                        <button class="btn btn-sm btn-danger" data-bs-toggle="modal"
+                                data-bs-target="#deleteModal"
+                                data-id="${account.accountId}">Xóa</button>
+                        <button class="btn btn-sm btn-info" data-bs-toggle="modal"
+                                data-bs-target="#changePasswordModal"
+                                data-id="${account.accountId}"
+                                data-name="${account.accountName}">Đổi mật khẩu</button>
+                    </td>
+                `;
+                accountTable.appendChild(newRow);
+
+                // ✨ Hiệu ứng nổi bật hàng mới
+                newRow.style.backgroundColor = "#fff3cd";
+                setTimeout(() => {
+                    newRow.style.transition = "background-color 2s";
+                    newRow.style.backgroundColor = "";
+                }, 1000);
+            }
+
+            toastr.success("Bảng tài khoản đã cập nhật realtime!");
+        });
+
+        // 🗑️ Khi tài khoản bị xóa (realtime)
+        connection.on("ReceiveAccountDeleted", function (id) {
+            const row = document.querySelector(`tr[data-id='${id}']`);
+            if (row) {
+                row.remove();
+                toastr.warning("Một tài khoản đã bị xóa (realtime)");
+            }
+        });
+
+        // 🚪 Khi user bị xóa => ép logout
+        connection.on("ReceiveForceLogoutByAdmin", function (accountId) {
+            if (window.currentUserId === accountId) {
+                alert("Tài khoản của bạn đã bị xóa bởi quản trị viên!");
+                window.location.href = "/Accounts/Logout"; 
+            }
+        });
+                // 📰 Khi bài viết bị xóa (realtime)
+        connection.on("ReceiveNewsDeleted", function (newsId) {
+            console.log("🗑️ Bài viết bị xóa realtime:", newsId);
+
+            // Nếu đang ở trang danh sách bài viết
+            if (window.location.pathname.toLowerCase().includes("/news")) {
+                const row = document.querySelector(`tr[data-id='${newsId}']`);
+                if (row) {
+                    row.remove();
+                    toastr.warning(`Bài viết ID ${newsId} đã bị xóa.`);
+                } else {
+                    // Nếu không tìm thấy hàng (do đang lọc, v.v.), reload nhẹ
+                    window.location.reload();
+                }
+            } 
+        });
+                // 📰 Khi có bài viết mới hoặc được chỉnh sửa (realtime)
+        connection.on("ReceiveNews", function (news) {
+            if (window.location.pathname.toLowerCase().includes("/news")) {
+                const tableBody = document.querySelector("table tbody");
+                if (!tableBody) return;
+
+                const existingRow = tableBody.querySelector(`tr[data-id='${news.newsArticleId}']`);
+
+                if (existingRow) {
+                    // 🟢 Cập nhật bài viết đã có
+                    existingRow.querySelector(".title").textContent = news.newsTitle;
+                    existingRow.querySelector(".category").textContent = news.categoryId;
+                    existingRow.querySelector(".status").textContent = news.newsStatus ? "Hiện" : "Ẩn";
+                } else {
+                    // 🆕 Thêm bài viết mới
+                    const newRow = document.createElement("tr");
+                    newRow.setAttribute("data-id", news.newsArticleId);
+                    newRow.innerHTML = `
+                                <td class="title">${news.NewsTitle}</td>
+                <td class="category">${news.Category?.CategoryName}</td>
+                <td class="status">${news.NewsStatus == true ? "Active" : "Inactive")}</td>
+                <td>
+                    
+                    <form method="post" asp-page-handler="Delete" class="d-inline">
+                        <input type="hidden" name="id" value="${news.NewsArticleId}" />
+                        <button class="btn btn-sm btn-danger" onclick="return confirm('Delete this article?');">Delete</button>
+                    </form>
+                    <form method="post" asp-page-handler="Duplicate" class="d-inline">
+                        <input type="hidden" name="id" value="${news.NewsArticleId}" />
+                        <button class="btn btn-sm btn-warning">Duplicate</button>
+                    </form>
+                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editModal"
+                            data-id="${news.NewsArticleId}"
+                            data-title="${news.NewsTitle}"
+                            data-headline="${news.Headline}"
+                            data-category="${news.CategoryId}"
+                            data-content="${news.NewsContent}"
+                            data-status="${news.NewsStatus}"
+                            data-tags="${string.Join(',', news.Tags.Select(t => t.TagId))}">
+                        Edit
+                    </button>
+                </td>
+                    `;
+                    tableBody.appendChild(newRow);
+
+                    newRow.style.backgroundColor = "#fff3cd";
+                    setTimeout(() => {
+                        newRow.style.transition = "background-color 2s";
+                        newRow.style.backgroundColor = "";
+                    }, 1000);
+                }
+
+                toastr.success("Bảng bài viết đã được cập nhật realtime!");
+            }
+        });
+            connection.on("ReceiveCategory", function (category) {
+            if (!window.location.pathname.toLowerCase().includes("/categories")) return;
+
+            const tableBody = document.querySelector("table tbody");
+            if (!tableBody) return;
+
+            const existingRow = tableBody.querySelector(`tr[data-id='${category.categoryId}']`);
+            if (existingRow) {
+                // Cập nhật hàng hiện tại
+                existingRow.querySelector(".name").textContent = category.categoryName;
+                existingRow.querySelector(".description").textContent = category.categoryDesciption;
+                existingRow.querySelector(".active").textContent = category.isActive ? "Hoạt động" : "Không hoạt động";
+
+                // Hiệu ứng mượt
+                existingRow.style.transition = "background-color 0.5s";
+                existingRow.style.backgroundColor = "#fff3cd";
+                setTimeout(() => existingRow.style.backgroundColor = "", 800);
+            } else {
+                // Thêm hàng mới
+                const newRow = document.createElement("tr");
+                newRow.setAttribute("data-id", category.categoryId);
+                newRow.innerHTML = `
+                    <td>${category.categoryId}</td>
+                    <td class="name">${category.categoryName}</td>
+                    <td class="description">${category.categoryDesciption || ""}</td>
+                    <td class="active">${category.isActive ? "Hoạt động" : "Không hoạt động"}</td>
+                    <td>0</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning"
+                                data-bs-toggle="modal"
+                                data-bs-target="#editModal"
+                                data-id="${category.categoryId}"
+                                data-name="${category.categoryName}"
+                                data-desc="${category.categoryDesciption || ""}"
+                                data-active="${category.isActive}">
+                            Sửa
+                        </button>
+                        <form method="post" asp-page-handler="Delete" class="d-inline">
+                            <input type="hidden" name="id" value="${category.categoryId}" />
+                            <button type="submit" class="btn btn-sm btn-danger"
+                                    onclick="return confirm('Bạn có chắc muốn xóa?')">Xóa</button>
+                        </form>
+                    </td>
+                `;
+                tableBody.appendChild(newRow);
+
+                newRow.style.transition = "background-color 0.5s";
+                newRow.style.backgroundColor = "#d1e7dd";
+                setTimeout(() => newRow.style.backgroundColor = "", 800);
+            }
+
+            toastr.success("Danh mục đã được cập nhật realtime!");
+        });
+
+        // ✅ Khi danh mục bị xóa realtime
+        connection.on("ReceiveCategoryDeleted", function (id) {
+            if (!window.location.pathname.toLowerCase().includes("/categories")) return;
+
+            const row = document.querySelector(`tr[data-id='${id}']`);
+            if (row) {
+                row.style.transition = "opacity 0.5s";
+                row.style.opacity = "0";
+                setTimeout(() => row.remove(), 500);
+                toastr.warning("Một danh mục đã bị xóa (realtime)");
+            }
+        });
+
+
+
+
+        // 🚀 Khởi động kết nối
+        connection.start().then(() => {
+            const user = JSON.parse(localStorage.getItem("user_data"));
+            if (user && user.accountId) {
+                connection.invoke("RegisterUser", user.accountId);
+            }
+        }).catch(err => console.error(err.toString()));
+    </script>
+
+    <!-- 🔔 End SignalR -->
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

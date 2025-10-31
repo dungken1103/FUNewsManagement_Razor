@@ -1,0 +1,322 @@
+﻿
+@* <div class="mb-3">  *@
+@*     <label class="form-label">Category</label>  *@
+@*     <select asp-for="EditNews.CategoryId" id="edit_category" class="form-select">  *@
+@*         <option value="">-- Select --</option>  *@
+@*         @foreach(var c in Model.Categories)  *@
+@*         {  *@
+@*             <option value="@c.CategoryId">@c.CategoryName</option>  *@
+@*         }  *@
+@*     </select>  *@
+@* </div>  *@
+
+@* <div class="mb-3">  *@
+@*         <label class="form-label">Status</label>  *@
+@*         <div class="form-check form-switch">  *@
+@*             <input type="checkbox" name="NewNews.NewsStatus" value="true" class="form-check-input" id="create_status"  *@
+@*             @(Model.NewNews.NewsStatus == true ? "checked" : "") />  *@
+@*             <label class="form-check-label" for="create_status">Active</label>  *@
+@*         </div>  *@
+@* </div> *@
+
+@* <div class="mb-3"> *@
+@*     <label class="form-label">Category</label> *@
+@*     <select asp-for="EditNews.CategoryId" id="edit_category" class="form-select"> *@
+@*         <option value="">-- Select --</option> *@
+@*         @foreach (var c in Model.Categories) *@
+@*         { *@
+@*             <option value="@c.CategoryId">@c.CategoryName</option> *@
+@*         } *@
+@*     </select> *@
+@* </div> *@
+
+@* <div class="mb-3"> *@
+@*     <label class="form-label">Status</label> *@
+@*     <div class="form-check form-switch"> *@
+@*         <input type="checkbox" name="EditNews.NewsStatus" value="true" class="form-check-input" id="edit_status" *@
+@*         @(Model.EditNews.NewsStatus == true ? "checked" : "") /> *@
+@*         <label class="form-check-label" for="edit_status">Active</label> *@
+@*     </div> *@
+@* </div> *@
+@page
+@model PresentationLayer.Pages.News.IndexModel
+@{
+    ViewData["Title"] = "News";
+}
+
+<h2>News</h2>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <input type="text" name="Q" value="@Model.Q" class="form-control" placeholder="Search title..." />
+    </div>
+    <div class="col-md-3">
+        <select name="CategoryId" class="form-select">
+            <option value="">All categories</option>
+            @foreach (var c in Model.Categories)
+            {
+                <option value="@c.CategoryId" selected="@(Model.CategoryId == c.CategoryId ? "selected" : null)">
+                    @c.CategoryName
+                </option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2"><input type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-md-2"><input type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col-md-2">
+        <button class="btn btn-primary">Search</button>
+        <button type="button" class="btn btn-success ms-2" data-bs-toggle="modal" data-bs-target="#createModal">Create</button>
+    </div>
+</form>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody id="newsTableBody">
+        @foreach (var n in Model.NewsArticles)
+        {
+            <tr data-id="@n.NewsArticleId">
+                <td class="title">@n.NewsTitle</td>
+                <td class="category">@n.Category?.CategoryName</td>
+                <td class="status">@(n.NewsStatus == true ? "Active" : "Inactive")</td>
+                <td>
+                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editModal"
+                            data-id="@n.NewsArticleId"
+                            data-title="@n.NewsTitle"
+                            data-headline="@n.Headline"
+                            data-category="@n.CategoryId"
+                            data-content="@n.NewsContent"
+                            data-status="@n.NewsStatus"
+                            data-tags="@string.Join(',', n.Tags.Select(t => t.TagId))">
+                        Edit
+                    </button>
+                    <form method="post" asp-page-handler="Delete" class="d-inline">
+                        <input type="hidden" name="id" value="@n.NewsArticleId" />
+                        <button class="btn btn-sm btn-danger" onclick="return confirm('Delete this article?');">Delete</button>
+                    </form>
+                    <form method="post" asp-page-handler="Duplicate" class="d-inline">
+                        <input type="hidden" name="id" value="@n.NewsArticleId" />
+                        <button class="btn btn-sm btn-warning">Duplicate</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Create">
+                <div class="modal-header">
+                    <h5 class="modal-title">Create News</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Title</label>
+                        <input asp-for="NewNews.NewsTitle" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Headline</label>
+                        <input asp-for="NewNews.Headline" class="form-control" />
+                    </div>
+                    <div class="mb-3"> 
+                        <label class="form-label">Category</label> 
+                        <select asp-for="EditNews.CategoryId" id="edit_category" class="form-select"> 
+                            <option value="">-- Select --</option> 
+                            @foreach(var c in Model.Categories) 
+                            { 
+                                <option value="@c.CategoryId">@c.CategoryName</option> 
+                            } 
+                        </select> 
+                    </div> 
+                    <div class="mb-3">
+                        <label class="form-label">Tags</label>
+                        <div>
+                            @foreach (var t in Model.Tags)
+                            {
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" name="SelectedTagsCreate" value="@t.TagId" id="create_tag_@t.TagId" />
+                                    <label class="form-check-label" for="create_tag_@t.TagId">@t.TagName</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Content</label>
+                        <textarea asp-for="NewNews.NewsContent" class="form-control" rows="5"></textarea>
+                    </div>
+                    <div class="mb-3"> 
+                            <label class="form-label">Status</label> 
+                            <div class="form-check form-switch"> 
+                                <input type="checkbox" name="NewNews.NewsStatus" value="true" class="form-check-input" id="create_status" 
+                                @(Model.NewNews.NewsStatus == true ? "checked" : "") /> 
+                                <label class="form-check-label" for="create_status">Active</label> 
+                            </div> 
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Edit">
+                <input type="hidden" asp-for="EditNews.NewsArticleId" id="edit_id" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit News</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Title</label>
+                        <input asp-for="EditNews.NewsTitle" id="edit_title" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Headline</label>
+                        <input asp-for="EditNews.Headline" id="edit_headline" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Category</label>
+                        <select asp-for="EditNews.CategoryId" id="edit_category" class="form-select">
+                            <option value="">-- Select --</option>
+                            @foreach (var c in Model.Categories)
+                            {
+                                <option value="@c.CategoryId">@c.CategoryName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tags</label>
+                        <div id="edit_tags">
+                            @foreach (var t in Model.Tags)
+                            {
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" name="SelectedTagsEdit" value="@t.TagId" id="edit_tag_@t.TagId" />
+                                    <label class="form-check-label" for="edit_tag_@t.TagId">@t.TagName</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Content</label>
+                        <textarea asp-for="EditNews.NewsContent" id="edit_content" class="form-control" rows="5"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <div class="form-check form-switch">
+                            <input type="checkbox" name="EditNews.NewsStatus" value="true" class="form-check-input" id="edit_status"
+                            @(Model.EditNews.NewsStatus == true ? "checked" : "") />
+                            <label class="form-check-label" for="edit_status">Active</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script>
+        const tableBody = document.getElementById("newsTableBody");
+
+        // --- SignalR connection ---
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/notificationHub")
+            .withAutomaticReconnect()
+            .build();
+
+        connection.start()
+            .then(() => {
+                connection.invoke("RegisterNewsPage");
+
+                // register user for force logout if needed
+                const user = JSON.parse(localStorage.getItem("user_data"));
+                if(user && user.accountId){
+                    connection.invoke("RegisterUser", user.accountId);
+                }
+            })
+            .catch(err => console.error(err.toString()));
+
+
+        // --- Receive new/updated news ---
+        connection.on("ReceiveNews", function(data){
+            const newsId = data.newsArticleId;
+            const html = data.html;
+
+            let existingRow = tableBody.querySelector(`tr[data-id='${newsId}']`);
+
+            if(existingRow){
+                existingRow.outerHTML = html; // update row
+            } else {
+                tableBody.insertAdjacentHTML("afterbegin", html); // thêm row mới
+
+                // highlight row mới
+                const newRow = tableBody.querySelector(`tr[data-id='${newsId}']`);
+                newRow.style.backgroundColor = "#fff3cd"; // vàng nhạt
+                setTimeout(() => {
+                    newRow.style.transition = "background-color 1.5s";
+                    newRow.style.backgroundColor = "";
+                }, 200);
+            }
+        });
+
+
+        // --- Receive deleted news ---
+        connection.on("ReceiveNewsDeleted", function(id){
+            if(!id) return;
+            let existingRow = tableBody.querySelector(`tr[data-id='${id}']`);
+            if(existingRow) existingRow.remove();
+        });
+
+
+        // --- Edit modal populate ---
+                document.addEventListener('show.bs.modal', function (event) {
+            var modal = event.target;
+            if (modal.id !== 'editModal') return; // chỉ xử lý modal edit
+
+            var button = event.relatedTarget;
+            if (!button) return;
+
+            var id = button.getAttribute('data-id');
+            var title = button.getAttribute('data-title');
+            var headline = button.getAttribute('data-headline');
+            var category = button.getAttribute('data-category');
+            var content = button.getAttribute('data-content');
+            var status = button.getAttribute('data-status');
+            var tags = button.getAttribute('data-tags')?.split(',');
+
+            document.getElementById('edit_id').value = id;
+            document.getElementById('edit_title').value = title;
+            document.getElementById('edit_headline').value = headline;
+            document.getElementById('edit_category').value = category;
+            document.getElementById('edit_content').value = content;
+            document.getElementById('edit_status').checked = status === 'True';
+
+            var allTagCheckboxes = document.querySelectorAll('#edit_tags input[type=checkbox]');
+            allTagCheckboxes.forEach(cb => cb.checked = tags?.includes(cb.value));
+        });
+
+
+    </script>
+}

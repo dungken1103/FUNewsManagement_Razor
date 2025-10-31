@@ -1,0 +1,167 @@
+﻿@page
+@model PresentationLayer.Pages.Tags.IndexModel
+@using DataAccessLayer.Models
+@{
+    ViewData["Title"] = "Tags";
+}
+
+<h2>Tags</h2>
+
+<!-- Search + Create -->
+<form method="get" class="d-flex mb-3">
+    <input name="Q" class="form-control w-auto" placeholder="Search..." value="@Model.Q" />
+    <button class="btn btn-primary ms-2">Search</button>
+    <button type="button" class="btn btn-success ms-2" data-bs-toggle="modal" data-bs-target="#createModal">
+        Create
+    </button>
+</form>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Tag Name</th>
+            <th>Note</th>
+            <th style="width:200px"></th>
+        </tr>
+    </thead>
+    <tbody id="tagTableBody">
+        @foreach (var t in Model.Tags.OrderByDescending(t => t.TagId))
+        {
+            <tr id="tag-row-@t.TagId">
+                <td>@t.TagId</td>
+                <td>@t.TagName</td>
+                <td>@t.Note</td>
+                <td>
+                    <button class="btn btn-sm btn-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#editModal"
+                            data-id="@t.TagId"
+                            data-name="@t.TagName"
+                            data-note="@t.Note">
+                        Edit
+                    </button>
+
+                    @{
+                        if (!Model.UsedTagIds.Contains(t.TagId))
+                        {
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@t.TagId" class="d-inline">
+                                <button class="btn btn-sm btn-danger" onclick="return confirm('Delete this tag?');">Delete</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-secondary" disabled>In Use</button>
+                        }
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- ================= CREATE MODAL ================= -->
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Create">
+                <div class="modal-header">
+                    <h5 class="modal-title">Create Tag</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tag Name</label>
+                        <input name="TagName" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Note</label>
+                        <textarea name="Note" class="form-control"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ================= EDIT MODAL ================= -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Edit">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Tag</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="TagId" id="editTagId" />
+                    <div class="mb-3">
+                        <label class="form-label">Tag Name</label>
+                        <input name="TagName" id="editTagName" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Note</label>
+                        <textarea name="Note" id="editNote" class="form-control"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/microsoft/signalr/dist/browser/signalr.js"></script>
+    <script>
+        const editModal = document.getElementById('editModal');
+        editModal.addEventListener('show.bs.modal', event => {
+            const btn = event.relatedTarget;
+            document.getElementById('editTagId').value = btn.getAttribute('data-id');
+            document.getElementById('editTagName').value = btn.getAttribute('data-name');
+            document.getElementById('editNote').value = btn.getAttribute('data-note');
+        });
+
+        // SignalR client
+        const conn = new signalR.HubConnectionBuilder().withUrl("/notificationHub").build();
+        conn.on("ReceiveTag", (action, tag) => {
+            if (action === "create") {
+                const row = `
+                <tr id="tag-row-${tag.tagId}">
+                    <td>${tag.tagId}</td>
+                    <td>${tag.tagName}</td>
+                    <td>${tag.note || ''}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#editModal"
+                            data-id="${tag.tagId}"
+                            data-name="${tag.tagName}"
+                            data-note="${tag.note || ''}">Edit</button>
+                        <form method="post" action="?handler=Delete&id=${tag.tagId}" class="d-inline">
+                            <button class="btn btn-sm btn-danger" onclick="return confirm('Delete this tag?');">Delete</button>
+                        </form>
+                    </td>
+                </tr>`;
+                document.querySelector('#tagTableBody').insertAdjacentHTML('afterbegin', row);
+            }
+            else if (action === "edit") {
+                const tr = document.querySelector(`#tag-row-${tag.tagId}`);
+                if (tr) {
+                    tr.children[1].textContent = tag.tagName;
+                    tr.children[2].textContent = tag.note || '';
+                }
+            }
+            else if (action === "delete") {
+                document.querySelector(`#tag-row-${tag.tagId}`)?.remove();
+            }
+        });
+        conn.start();
+    </script>
+}
